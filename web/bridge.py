@@ -41,6 +41,32 @@ def record_to_dict(r: Record) -> dict:
     }
 
 
+def _daily_usage(records: list[Record], unit: str) -> float | None:
+    """该户历史各期日均用电量（越近的周期权重越高）。
+
+    每期日均 = 本期电表差值 / 与上一期的间隔天数；初始记录与负差值跳过。
+    权重按周期先后取 1..N 线性递增，兼顾长期水平与近期变化。
+    返回 None 表示没有可用的历史周期或期间完全未用电。
+    """
+    weighted = total_weight = 0.0
+    for i in range(1, len(records)):
+        u = next((x for x in records[i].units if x.unit == unit), None)
+        if u is None or u.delta_kwh is None or u.delta_kwh < 0:
+            continue
+        span = max(
+            (
+                _date.fromisoformat(records[i].date)
+                - _date.fromisoformat(records[i - 1].date)
+            ).days,
+            1,
+        )
+        weighted += i * (u.delta_kwh / span)
+        total_weight += i
+    if total_weight <= 0 or weighted <= 0:
+        return None
+    return weighted / total_weight
+
+
 def _build_record(payload: dict, default_price: float) -> Record:
     units = [
         UnitRow(
@@ -106,20 +132,18 @@ class Api:
                 if r.common_kwh is not None:
                     common_sum += r.common_kwh / n
             cur = next((u for u in last.units if u.unit == unit), None)
+            # 预计剩余天数：该户余额 / 历史各期综合日均用电
+            daily = _daily_usage(records, unit)
             days_left = None
-            if cur and len(records) >= 2 and cur.delta_kwh and cur.balance_after_kwh is not None:
-                d1 = _date.fromisoformat(records[-2].date)
-                d2 = _date.fromisoformat(last.date)
-                span = max((d2 - d1).days, 1)
-                daily = cur.delta_kwh / span
-                if daily > 1e-9:
-                    days_left = int(cur.balance_after_kwh / daily)
+            if daily and cur and cur.balance_after_kwh is not None and cur.balance_after_kwh > 0:
+                days_left = int(cur.balance_after_kwh / daily)
             unit_stats[unit] = {
                 "fee": cur.balance_after_fee if cur else None,
                 "kwh": cur.balance_after_kwh if cur else None,
                 "topup_sum": round(topup_sum, 2),
                 "delta_sum": round(delta_sum, 2),
                 "common_sum": round(common_sum, 2),
+                "daily_kwh": round(daily, 2) if daily else None,
                 "days_left": days_left,
             }
 

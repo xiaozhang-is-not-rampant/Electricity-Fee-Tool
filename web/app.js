@@ -142,7 +142,10 @@ const App = {
       const pill = fee <= 0 ? '<span class="pill bad">已欠费</span>'
         : fee < 100 ? '<span class="pill warn">余额偏低</span>'
         : '<span class="pill ok">余额充足</span>';
-      const days = s.days_left ? `预计可用约 <b>${s.days_left} 天</b>` : "预计可用 <b>--</b>";
+      const daysTip = s.daily_kwh
+        ? ` title="按历史各期日均用电综合估算，约 ${fmt(s.daily_kwh)} 度/天（越近的周期权重越高）"`
+        : "";
+      const days = s.days_left ? `<span${daysTip}>预计可用约 <b>${s.days_left} 天</b></span>` : "预计可用 <b>--</b>";
       return `<div class="card unit-card" style="--accent:${colorFor(i)}">
         <div class="unit-head">
           <div class="unit-avatar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="${colorFor(i)}" stroke-width="2" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5h-5v5H4z"/></svg></div>
