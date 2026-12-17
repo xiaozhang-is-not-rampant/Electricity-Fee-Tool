@@ -1,9 +1,9 @@
 /* 电费管家 v2.0 —— 前端逻辑（与 Python 通过 pywebview.api 通信） */
 
 /* ------------------------------------------------ 工具函数 */
-const COLORS = ["#3b82f6", "#8b5cf6", "#f59e0b", "#10b981"];
+const COLORS = ["#2563eb", "#d97706", "#0d9488", "#db2777"];
 
-function colorFor(i) { return COLORS[i] || "#94a3b8"; }
+function colorFor(i) { return COLORS[i] || "#64748B"; }
 
 function fmt(v, d = 2) {
   if (v === null || v === undefined || v === "" || isNaN(v)) return "";
@@ -124,7 +124,7 @@ const App = {
 
     if (!d || d.empty) {
       document.getElementById("ovSub").textContent = "还没有记录，点击右上角「记一笔」开始";
-      cards.innerHTML = `<div class="card unit-card" style="grid-column:1/-1"><div class="empty"><div class="big">⚡</div>暂无数据</div></div>`;
+      cards.innerHTML = `<div class="card unit-card" style="grid-column:1/-1"><div class="empty"><svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M13.5 2 5.5 13h5l-1 9 8-11h-5l1-9z"/></svg>暂无数据</div></div>`;
       document.getElementById("ovTrend").innerHTML = "";
       document.getElementById("ovDonut").innerHTML = "";
       document.getElementById("ovDonutLegend").innerHTML = "";
@@ -134,7 +134,7 @@ const App = {
     }
 
     document.getElementById("ovSub").textContent =
-      `数据更新至 ${d.last_date} · 共 ${d.record_count} 次抄表记录`;
+      `数据更新至 ${d.last_date}，共 ${d.record_count} 次抄表记录`;
 
     cards.innerHTML = units.map((un, i) => {
       const s = d.unit_stats[un];
@@ -149,7 +149,7 @@ const App = {
           <div class="unit-title"><div class="unit-name">${esc(un)}</div>${pill}</div>
           <div class="unit-fee"><span class="fee-num">${fmt(fee)}</span><span class="fee-unit">元</span></div>
         </div>
-        <div class="unit-meta">剩余电量 <b>${fmt(s.kwh)}</b> 度 · ${days}</div>
+        <div class="unit-meta">剩余电量 <b>${fmt(s.kwh)}</b> 度，${days}</div>
         <div class="unit-stats">
           <div class="stat"><span>累计充值</span><b>${fmt(s.topup_sum)} 元</b></div>
           <div class="stat"><span>累计用电</span><b>${fmt(s.delta_sum)} 度</b></div>
@@ -192,7 +192,7 @@ const App = {
     const t = document.getElementById("recTable");
     const recs = this.state.records;
     if (!recs.length) {
-      t.innerHTML = `<tbody><tr><td><div class="empty"><div class="big">🗒</div>暂无记录，点击右上角「＋ 新增记录」</div></td></tr></tbody>`;
+      t.innerHTML = `<tbody><tr><td><div class="empty"><svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg>暂无记录，点击右上角「＋ 新增记录」</div></td></tr></tbody>`;
       this.syncButtons();
       return;
     }
@@ -234,7 +234,7 @@ const App = {
       tr.addEventListener("dblclick", () => this.openRecordDialog(+tr.dataset.id));
     });
     this.syncButtons();
-    document.getElementById("recSub").textContent = `共 ${recs.length} 次抄表 · 点击行选中，双击编辑`;
+    document.getElementById("recSub").textContent = `共 ${recs.length} 次抄表，点击行选中，双击编辑`;
   },
 
   syncSelection() {
@@ -303,7 +303,7 @@ const App = {
     // 公共耗电
     const common = this.state.records.filter(r => !r.is_initial && r.common_kwh != null);
     document.getElementById("chCommon").innerHTML = this.simpleBars(
-      common.map(r => r.date.slice(5)), common.map(r => r.common_kwh), "#8b5cf6", 460, 280);
+      common.map(r => r.date.slice(5)), common.map(r => r.common_kwh), "#059669", 460, 280);
   },
 
   usageTrend() {
@@ -333,12 +333,12 @@ const App = {
     const parts = [], defs = [];
     for (let k = 0; k < 5; k++) {
       const gv = lo + (hi - lo) * k / 4, gy = y(gv);
-      parts.push(`<line x1="${pl}" y1="${gy.toFixed(1)}" x2="${W - pr}" y2="${gy.toFixed(1)}" stroke="#eef2f7"/>`);
-      parts.push(`<text x="${pl - 10}" y="${(gy + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#94a3b8">${Math.round(gv).toLocaleString()}</text>`);
+      parts.push(`<line x1="${pl}" y1="${gy.toFixed(1)}" x2="${W - pr}" y2="${gy.toFixed(1)}" stroke="#E6EEEA"/>`);
+      parts.push(`<text x="${pl - 10}" y="${(gy + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#64748B">${Math.round(gv).toLocaleString()}</text>`);
     }
     dates.forEach((d, i) => {
       if (i % 2 === 0 || i === n - 1)
-        parts.push(`<text x="${x(i).toFixed(1)}" y="${H - pb + 24}" text-anchor="middle" font-size="11" fill="#94a3b8">${d.slice(5)}</text>`);
+        parts.push(`<text x="${x(i).toFixed(1)}" y="${H - pb + 24}" text-anchor="middle" font-size="11" fill="#64748B">${d.slice(5)}</text>`);
     });
     series.forEach((s, si) => {
       const pts = s.vals.map((v, i) => [x(i), y(v)]);
@@ -368,7 +368,7 @@ const App = {
     }).join("");
     return `<svg viewBox="0 0 180 180" width="180" height="180">${segs}
       <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="21" font-weight="700" fill="#0f172a">${centerTop}</text>
-      <text x="${cx}" y="${cy + 18}" text-anchor="middle" font-size="11" fill="#94a3b8">${centerSub}</text></svg>`;
+      <text x="${cx}" y="${cy + 18}" text-anchor="middle" font-size="11" fill="#64748B">${centerSub}</text></svg>`;
   },
 
   barChart(labels, series, W = 780, H = 280) {
@@ -383,8 +383,8 @@ const App = {
     const parts = [];
     for (let k = 0; k < 4; k++) {
       const gv = hi * k / 3, gy = y(gv);
-      parts.push(`<line x1="${pl}" y1="${gy.toFixed(1)}" x2="${W - pr}" y2="${gy.toFixed(1)}" stroke="#eef2f7"/>`);
-      parts.push(`<text x="${pl - 8}" y="${(gy + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#94a3b8">${Math.round(gv)}</text>`);
+      parts.push(`<line x1="${pl}" y1="${gy.toFixed(1)}" x2="${W - pr}" y2="${gy.toFixed(1)}" stroke="#E6EEEA"/>`);
+      parts.push(`<text x="${pl - 8}" y="${(gy + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#64748B">${Math.round(gv)}</text>`);
     }
     labels.forEach((d, i) => {
       const cx = pl + groupW * (i + 0.5);
@@ -394,7 +394,7 @@ const App = {
         const by = y(v), bh = y0 - by;
         parts.push(`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(bh, 0).toFixed(1)}" rx="4" fill="${s.color}" opacity="0.9"><title>${d} · ${esc(s.name)}: ${fmt(v)} 度</title></rect>`);
       });
-      parts.push(`<text x="${cx.toFixed(1)}" y="${H - pb + 22}" text-anchor="middle" font-size="10.5" fill="#94a3b8">${d}</text>`);
+      parts.push(`<text x="${cx.toFixed(1)}" y="${H - pb + 22}" text-anchor="middle" font-size="10.5" fill="#64748B">${d}</text>`);
     });
     return `<svg viewBox="0 0 ${W} ${H}" width="100%">${parts.join("")}</svg>`;
   },
@@ -410,15 +410,15 @@ const App = {
     const parts = [];
     for (let k = 0; k < 4; k++) {
       const gv = hi * k / 3, gy = y(gv);
-      parts.push(`<line x1="${pl}" y1="${gy.toFixed(1)}" x2="${W - pr}" y2="${gy.toFixed(1)}" stroke="#eef2f7"/>`);
-      parts.push(`<text x="${pl - 8}" y="${(gy + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#94a3b8">${gv.toFixed(1)}</text>`);
+      parts.push(`<line x1="${pl}" y1="${gy.toFixed(1)}" x2="${W - pr}" y2="${gy.toFixed(1)}" stroke="#E6EEEA"/>`);
+      parts.push(`<text x="${pl - 8}" y="${(gy + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#64748B">${gv.toFixed(1)}</text>`);
     }
     labels.forEach((d, i) => {
       const cx = pl + groupW * (i + 0.5);
       const v = Math.max(values[i] || 0, 0);
       const by = y(v), bh = y0 - by;
       parts.push(`<rect x="${(cx - barW / 2).toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(bh, 0).toFixed(1)}" rx="5" fill="${color}" opacity="0.88"><title>${d}: ${fmt(v)} 度</title></rect>`);
-      parts.push(`<text x="${cx.toFixed(1)}" y="${H - pb + 22}" text-anchor="middle" font-size="10.5" fill="#94a3b8">${d}</text>`);
+      parts.push(`<text x="${cx.toFixed(1)}" y="${H - pb + 22}" text-anchor="middle" font-size="10.5" fill="#64748B">${d}</text>`);
     });
     return `<svg viewBox="0 0 ${W} ${H}" width="100%">${parts.join("")}</svg>`;
   },
