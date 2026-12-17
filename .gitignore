@@ -1,0 +1,22 @@
+# Python 缓存
+__pycache__/
+*.py[cod]
+
+# 虚拟环境
+.venv/
+
+# 测试缓存
+.pytest_cache/
+
+# 打包产物
+build/
+dist/
+
+# 本地真实数据（隐私，不提交）
+data/
+
+# 含真实数据的截图与预览（隐私，不提交）
+docs/
+
+# 日志
+*.log

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>电费管家</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" width="20" height="20" fill="#fff"><path d="M13.5 2 5.5 13h5l-1 9 8-11h-5l1-9z"/></svg></div>
+      <div><div class="brand-name">电费管家</div><div class="brand-sub" id="brandSub">合租电费 · 本地数据</div></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" data-page="overview">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+        概览
+      </div>
+      <div class="nav-item" data-page="records">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>
+        明细记录
+      </div>
+      <div class="nav-item" data-page="charts">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+        数据图表
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" data-page="settings">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M17.9 6.1l-1.6 1.6M7.7 16.3l-1.6 1.6M17.9 17.9l-1.6-1.6M7.7 7.7 6.1 6.1"/></svg>
+        设置
+      </div>
+      <div class="version">v2.0 · 本地数据</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- ============================== 概览 ============================== -->
+    <section class="page active" id="page-overview">
+      <header class="topbar">
+        <div><h1>概览</h1><p class="sub" id="ovSub">加载中…</p></div>
+        <div class="actions">
+          <button class="btn ghost" onclick="App.exportExcel()">导出 Excel</button>
+          <button class="btn primary" onclick="App.openRecordDialog(null)">＋ 记一笔</button>
+        </div>
+      </header>
+      <section class="unit-cards" id="ovUnitCards"></section>
+      <section class="metrics" id="ovMetrics"></section>
+      <section class="charts-row">
+        <div class="card chart-card">
+          <div class="row-between">
+            <div>
+              <div class="card-title">余额趋势</div>
+              <div class="card-sub">每次抄表后的剩余电费（元）</div>
+            </div>
+            <div class="legend" id="ovLegend"></div>
+          </div>
+          <div class="chart-box" id="ovTrend"></div>
+        </div>
+        <div class="card donut-card">
+          <div class="card-title">余额构成</div>
+          <div class="card-sub">两户剩余电费占比</div>
+          <div class="donut-wrap" id="ovDonut"></div>
+          <div class="donut-legend" id="ovDonutLegend"></div>
+        </div>
+      </section>
+      <section class="card table-card">
+        <div class="table-head"><div class="card-title">最近记录</div></div>
+        <div class="table-wrap"><table id="ovRecent"></table></div>
+      </section>
+    </section>
+
+    <!-- ============================== 明细记录 ============================== -->
+    <section class="page" id="page-records">
+      <header class="topbar">
+        <div><h1>明细记录</h1><p class="sub" id="recSub">共 0 次抄表</p></div>
+        <div class="actions">
+          <button class="btn ghost" id="recEditBtn" onclick="App.editSelected()">编辑</button>
+          <button class="btn ghost" id="recDelBtn" onclick="App.deleteSelected()">删除</button>
+          <button class="btn ghost" onclick="App.exportExcel()">导出 Excel</button>
+          <button class="btn primary" onclick="App.openRecordDialog(null)">＋ 新增记录</button>
+        </div>
+      </header>
+      <section class="card table-card">
+        <div class="table-wrap wide"><table id="recTable"></table></div>
+      </section>
+    </section>
+
+    <!-- ============================== 数据图表 ============================== -->
+    <section class="page" id="page-charts">
+      <header class="topbar">
+        <div><h1>数据图表</h1><p class="sub">两户用电与费用可视化</p></div>
+      </header>
+      <section class="charts-grid">
+        <div class="card chart-card span2">
+          <div class="row-between">
+            <div>
+              <div class="card-title">余额趋势</div>
+              <div class="card-sub">每次抄表后的剩余电费（元）</div>
+            </div>
+            <div class="legend" id="chLegend"></div>
+          </div>
+          <div class="chart-box" id="chTrend"></div>
+        </div>
+        <div class="card donut-card">
+          <div class="card-title">余额构成</div>
+          <div class="card-sub">两户剩余电费占比</div>
+          <div class="donut-wrap" id="chDonut"></div>
+          <div class="donut-legend" id="chDonutLegend"></div>
+        </div>
+        <div class="card chart-card">
+          <div class="card-title">公共区域耗电</div>
+          <div class="card-sub">每期公摊电量（度，两户各半）</div>
+          <div class="chart-box" id="chCommon"></div>
+        </div>
+        <div class="card chart-card span2">
+          <div class="card-title">每期用电量对比</div>
+          <div class="card-sub">两户在各抄表周期内的用电量（度）</div>
+          <div class="chart-box" id="chUsage"></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============================== 设置 ============================== -->
+    <section class="page" id="page-settings">
+      <header class="topbar">
+        <div><h1>设置</h1><p class="sub">电价、户名与数据管理</p></div>
+      </header>
+      <section class="settings-grid">
+        <div class="card setting-card">
+          <div class="card-title">电价</div>
+          <div class="card-sub">修改后新增的记录将使用新单价，历史记录保持原价快照</div>
+          <div class="setting-row">
+            <label class="field">单价（元/度）
+              <input type="number" id="setPrice" step="0.01" min="0.01">
+            </label>
+            <button class="btn primary" onclick="App.savePrice()">保存单价</button>
+          </div>
+        </div>
+        <div class="card setting-card">
+          <div class="card-title">户名</div>
+          <div class="card-sub">修改后历史记录中的户名同步更新</div>
+          <div class="setting-row" id="setUnits"></div>
+          <div style="margin-top:12px"><button class="btn primary" onclick="App.saveUnits()">保存户名</button></div>
+        </div>
+        <div class="card setting-card">
+          <div class="card-title">数据</div>
+          <div class="card-sub">全部数据存储在本机，可导出为 Excel 备份</div>
+          <div class="setting-row">
+            <button class="btn ghost" onclick="App.exportExcel()">导出 Excel</button>
+          </div>
+          <div class="data-path" id="dataPath"></div>
+        </div>
+        <div class="card setting-card">
+          <div class="card-title">关于</div>
+          <div class="about">
+            <div class="logo big"><svg viewBox="0 0 24 24" width="26" height="26" fill="#fff"><path d="M13.5 2 5.5 13h5l-1 9 8-11h-5l1-9z"/></svg></div>
+            <div>
+              <div style="font-weight:700">电费管家 v2.0</div>
+              <div class="card-sub" style="margin-top:4px">合租电费分摊计算工具 · 数据完全本地存储</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<!-- ============================== 记录表单弹窗 ============================== -->
+<div class="modal-mask" id="recordModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">新增记录</h2>
+      <button class="icon-btn" onclick="App.closeRecordDialog()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid2">
+        <label class="field">抄表日期
+          <input type="date" id="fDate">
+        </label>
+        <label class="field">物业报剩余电量（度，两户合计）
+          <input type="number" id="fProperty" step="0.01" placeholder="如 152.00">
+        </label>
+      </div>
+      <div class="unit-form-grid" id="fUnits"></div>
+      <div class="preview-box">
+        <div class="preview-title">计算预览</div>
+        <pre id="fPreview">填写左侧数据后自动计算</pre>
+      </div>
+      <div class="warn-box" id="fWarn"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" onclick="App.closeRecordDialog()">取消</button>
+      <button class="btn primary" onclick="App.saveRecord()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== 确认弹窗 ============================== -->
+<div class="modal-mask" id="confirmModal">
+  <div class="modal small">
+    <div class="modal-head"><h2 id="confirmTitle">确认</h2></div>
+    <div class="modal-body"><p id="confirmText" style="white-space:pre-wrap"></p></div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="confirmCancel">取消</button>
+      <button class="btn danger" id="confirmOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<script src="app.js"></script>
+</body>
+</html>
