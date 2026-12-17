@@ -120,13 +120,11 @@ const App = {
   renderDashboard() {
     const d = this.state.dashboard;
     const cards = document.getElementById("ovUnitCards");
-    const metrics = document.getElementById("ovMetrics");
     const units = this.state.units;
 
     if (!d || d.empty) {
       document.getElementById("ovSub").textContent = "还没有记录，点击右上角「记一笔」开始";
       cards.innerHTML = `<div class="card unit-card" style="grid-column:1/-1"><div class="empty"><div class="big">⚡</div>暂无数据</div></div>`;
-      metrics.innerHTML = "";
       document.getElementById("ovTrend").innerHTML = "";
       document.getElementById("ovDonut").innerHTML = "";
       document.getElementById("ovDonutLegend").innerHTML = "";
@@ -160,21 +158,13 @@ const App = {
       </div>`;
     }).join("");
 
-    metrics.innerHTML = `
-      <div class="card metric"><div class="metric-icon" style="background:#3b82f61a;color:#3b82f6">⚡</div>
-        <div><div class="metric-label">最新物业报电量</div><div class="metric-value">${fmt(d.last_property_kwh)} 度</div><div class="metric-sub">${d.last_date} 上报</div></div></div>
-      <div class="card metric"><div class="metric-icon" style="background:#8b5cf61a;color:#8b5cf6">◍</div>
-        <div><div class="metric-label">最新一期公共耗电</div><div class="metric-value">${fmt(d.last_common_kwh)} 度</div><div class="metric-sub">两户均摊各半</div></div></div>
-      <div class="card metric"><div class="metric-icon" style="background:#0d9f6e1a;color:#0d9f6e">¥</div>
-        <div><div class="metric-label">剩余总电费</div><div class="metric-value">${fmt(d.total_fee)} 元</div><div class="metric-sub">两户合计</div></div></div>
-      <div class="card metric"><div class="metric-icon" style="background:#f59e0b1a;color:#f59e0b">↗</div>
-        <div><div class="metric-label">月均用电量</div><div class="metric-value">${fmt(d.monthly_use, 1)} 度</div><div class="metric-sub">两户合计估算</div></div></div>`;
-
-    // 余额趋势 + 环形
-    const trend = d.trend;
+    // 用电趋势 + 环形
+    const trend = this.usageTrend();
     document.getElementById("ovLegend").innerHTML = units.map((un, i) =>
       `<span><span class="dot" style="background:${colorFor(i)}"></span>${esc(un)}</span>`).join("");
-    document.getElementById("ovTrend").innerHTML = this.lineChart(trend, units);
+    document.getElementById("ovTrend").innerHTML = trend.length
+      ? this.lineChart(trend, units, 780, 300, "度")
+      : '<div class="empty">暂无用电数据</div>';
 
     const items = units.map((un, i) => ({ name: un, color: colorFor(i), value: d.unit_stats[un].fee || 0 }));
     document.getElementById("ovDonut").innerHTML = this.donutChart(items, fmt(d.total_fee), "剩余总电费 / 元");
@@ -289,10 +279,12 @@ const App = {
       return;
     }
     const units = this.state.units;
-    const trend = d.trend;
+    const trend = this.usageTrend();
     document.getElementById("chLegend").innerHTML = units.map((un, i) =>
       `<span><span class="dot" style="background:${colorFor(i)}"></span>${esc(un)}</span>`).join("");
-    document.getElementById("chTrend").innerHTML = this.lineChart(trend, units, 780, 320);
+    document.getElementById("chTrend").innerHTML = trend.length
+      ? this.lineChart(trend, units, 780, 320, "度")
+      : '<div class="empty">暂无用电数据</div>';
 
     const items = units.map((un, i) => ({ name: un, color: colorFor(i), value: d.unit_stats[un].fee || 0 }));
     document.getElementById("chDonut").innerHTML = this.donutChart(items, fmt(d.total_fee), "剩余总电费 / 元");
@@ -314,8 +306,18 @@ const App = {
       common.map(r => r.date.slice(5)), common.map(r => r.common_kwh), "#8b5cf6", 460, 280);
   },
 
+  usageTrend() {
+    const units = this.state.units;
+    return this.state.records
+      .filter(r => !r.is_initial)
+      .map(r => [r.date, units.map(un => {
+        const u = r.units.find(x => x.unit === un);
+        return u && u.delta_kwh != null ? u.delta_kwh : 0;
+      })]);
+  },
+
   /* ---------------------------- SVG 图表 */
-  lineChart(trend, units, W = 780, H = 300) {
+  lineChart(trend, units, W = 780, H = 300, unit = "元") {
     if (!trend || !trend.length) return "";
     const pl = 62, pr = 24, pt = 20, pb = 46;
     const dates = trend.map(t => t[0]);
@@ -324,6 +326,7 @@ const App = {
     let lo = Math.min(...all), hi = Math.max(...all);
     const span0 = Math.max(hi - lo, 1);
     lo -= span0 * 0.15; hi += span0 * 0.18;
+    if (lo < 0 && Math.min(...all) >= 0) lo = 0;
     const n = dates.length;
     const x = i => pl + (W - pl - pr) * (n === 1 ? 0.5 : i / (n - 1));
     const y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
@@ -345,7 +348,7 @@ const App = {
       parts.push(`<path d="${area}" fill="url(#lg${si})"/>`);
       parts.push(`<polyline points="${path}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`);
       pts.forEach((p, i) => {
-        parts.push(`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.2" fill="#fff" stroke="${s.color}" stroke-width="2"><title>${dates[i]} · ${esc(s.name)}: ${fmt(s.vals[i])} 元</title></circle>`);
+        parts.push(`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.2" fill="#fff" stroke="${s.color}" stroke-width="2"><title>${dates[i]} · ${esc(s.name)}: ${fmt(s.vals[i])} ${unit}</title></circle>`);
       });
     });
     return `<svg viewBox="0 0 ${W} ${H}" width="100%"><defs>${defs.join("")}</defs>${parts.join("")}</svg>`;
